@@ -1,70 +1,1600 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <title>My Fidget Switch</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Endless Tactile Switch Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
-    body {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      background: #1e1e2e;
+    :root {
+      --bg-base: #161514;
+      --bg-mat: #1d1b19;
+      --surface: #252220;
+      --border: rgba(255, 248, 240, 0.08);
+      --text-main: #f5efe8;
+      --text-muted: #9e958c;
+      --accent: #e89b52;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
     }
-    /* キーキャップの見た目と押し込みアニメーション */
-    .key-btn {
-      width: 120px;
-      height: 120px;
-      font-size: 18px;
-      font-weight: bold;
-      color: #fff;
-      background: #ff6b6b;
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Warm desk mat background with subtle woven noise texture */
+    .desk-mat {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 232, 205, 0.05) 0%, rgba(0, 0, 0, 0) 58%),
+        radial-gradient(circle at 50% 50%, #221f1c 0%, #151412 100%);
+    }
+
+    .desk-mat::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.055;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      z-index: 0;
+    }
+
+    /* Subtle stitched desk mat border */
+    .mat-stitch {
+      position: fixed;
+      inset: 14px;
+      border-radius: 22px;
+      border: 1px dashed rgba(255, 238, 220, 0.07);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Stage transition animations */
+    .switch-stage {
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+    .switch-stage.exit-left {
+      opacity: 0;
+      transform: translateX(-48px) scale(0.95);
+    }
+    .switch-stage.exit-right {
+      opacity: 0;
+      transform: translateX(48px) scale(0.95);
+    }
+    .switch-stage.enter-right {
+      opacity: 0;
+      transform: translateX(48px) scale(0.95);
+    }
+    .switch-stage.enter-left {
+      opacity: 0;
+      transform: translateX(-48px) scale(0.95);
+    }
+
+    /* Housing plate around the switch */
+    .switch-socket {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      border-radius: 32px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.035), rgba(0,0,0,0.28));
+      box-shadow:
+        0 28px 60px rgba(0, 0, 0, 0.58),
+        0 4px 12px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 245, 235, 0.07);
+      min-width: 240px;
+      min-height: 220px;
+    }
+
+    /* Ripple & glow layer */
+    .ripple-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 32px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .ripple-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      transform: translate(-50%, -50%) scale(0.2);
+      opacity: 0.55;
+      pointer-events: none;
+      animation: rippleOut 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes rippleOut {
+      to {
+        transform: translate(-50%, -50%) scale(5.6);
+        opacity: 0;
+      }
+    }
+
+    /* Mechanical Keycap */
+    .mech-bezel {
+      position: relative;
+      padding: 12px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, #1b1918 0%, #100f0e 100%);
+      box-shadow:
+        inset 0 4px 12px rgba(0,0,0,0.8),
+        0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    .mech-keycap {
+      position: relative;
       border: none;
-      border-radius: 16px;
       cursor: pointer;
-      /* 下の厚み（影）で立体感を出す */
-      box-shadow: 0 12px 0 #c94a4a, 0 18px 25px rgba(0,0,0,0.4);
-      transition: transform 0.05s ease, box-shadow 0.05s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      outline: none;
+      transition: transform 0.06s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.06s ease, filter 0.08s ease;
+      transform: translateY(0px);
     }
-    /* 押した瞬間に沈み込ませる */
-    .key-btn:active {
-      transform: translateY(10px);
-      box-shadow: 0 2px 0 #c94a4a, 0 4px 10px rgba(0,0,0,0.4);
+
+    .mech-keycap::before {
+      content: "";
+      position: absolute;
+      inset: 6px 8px 12px 8px;
+      border-radius: inherit;
+      background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.02) 45%, rgba(0,0,0,0.12) 100%);
+      pointer-events: none;
+    }
+
+    .mech-keycap.pressed {
+      transform: translateY(var(--travel, 12px)) scale(0.985);
+      filter: brightness(0.96);
+    }
+
+    .mech-led {
+      width: 18px;
+      height: 4px;
+      border-radius: 999px;
+      transition: box-shadow 0.08s ease, opacity 0.08s ease, background-color 0.08s ease;
+    }
+
+    /* Toggle Switch */
+    .toggle-housing {
+      position: relative;
+      width: 118px;
+      height: 156px;
+      border-radius: 26px;
+      background: linear-gradient(160deg, #2d2a28 0%, #171514 100%);
+      box-shadow:
+        inset 0 2px 4px rgba(255,255,255,0.08),
+        inset 0 -4px 12px rgba(0,0,0,0.7),
+        0 14px 30px rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .toggle-nut {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, #999 0%, #444 55%, #222 100%);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toggle-slot {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #0d0c0b;
+      box-shadow: inset 0 3px 6px rgba(0,0,0,0.95);
+      position: relative;
+    }
+
+    .toggle-bat {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 16px;
+      height: 62px;
+      border-radius: 10px 10px 6px 6px;
+      transform-origin: 50% 90%;
+      transform: translate(-50%, -88%) rotate(0deg) translateY(-4px);
+      background: linear-gradient(90deg, #777 0%, #f5f5f5 38%, #aaa 62%, #444 100%);
+      box-shadow: 0 10px 18px rgba(0,0,0,0.6);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    .toggle-bat.up {
+      transform: translate(-50%, -92%) scaleY(1.05);
+    }
+
+    .toggle-bat.down {
+      transform: translate(-50%, -12%) scaleY(1.05) rotate(180deg);
+    }
+
+    /* Rocker Switch */
+    .rocker-frame {
+      width: 122px;
+      height: 152px;
+      border-radius: 20px;
+      padding: 12px;
+      background: linear-gradient(180deg, #1b1918, #0e0d0c);
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.85), 0 14px 28px rgba(0,0,0,0.5);
+      perspective: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .rocker-body {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+      transform-style: preserve-3d;
+      transition: transform 0.12s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.12s ease;
+    }
+
+    .rocker-body.on {
+      transform: rotateX(-16deg);
+    }
+
+    .rocker-body.off {
+      transform: rotateX(16deg);
+    }
+
+    /* Push Latch Button */
+    .latch-well {
+      width: 128px;
+      height: 128px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 50% 45%, #0c0b0a 60%, #24211f 100%);
+      box-shadow: inset 0 8px 18px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .latch-cap {
+      width: 96px;
+      height: 96px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.1s ease;
+    }
+
+    /* Rotary Encoder / Dial */
+    .dial-wrap {
+      position: relative;
+      width: 158px;
+      height: 158px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      cursor: grab;
+    }
+    .dial-wrap:active {
+      cursor: grabbing;
+    }
+
+    .dial-ticks {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .dial-knob {
+      width: 112px;
+      height: 112px;
+      border-radius: 999px;
+      position: relative;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Slider Switch */
+    .slider-track {
+      position: relative;
+      width: 186px;
+      height: 76px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #0f0e0d 0%, #1c1a18 100%);
+      box-shadow: inset 0 6px 14px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.08);
+      padding: 8px;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .slider-thumb {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      width: 78px;
+      height: 60px;
+      border-radius: 999px;
+      transition: transform 0.16s cubic-bezier(0.34, 1.45, 0.64, 1), box-shadow 0.16s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Arcade Button */
+    .arcade-rim {
+      width: 162px;
+      height: 162px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #2a2725 0%, #141211 100%);
+      box-shadow: 0 16px 34px rgba(0,0,0,0.65), inset 0 2px 3px rgba(255,255,255,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .arcade-cap {
+      width: 124px;
+      height: 124px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.055s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.055s ease, filter 0.08s ease;
+    }
+
+    .arcade-cap.pressed {
+      transform: translateY(10px) scale(0.98);
+      filter: brightness(1.12);
+    }
+
+    /* Micro Tactile Switch */
+    .tact-pcb {
+      width: 146px;
+      height: 146px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #1b2d24 0%, #121f19 100%);
+      border: 1px solid rgba(110, 220, 150, 0.16);
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.5), 0 14px 28px rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .tact-body {
+      width: 82px;
+      height: 82px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #d8d4cf 0%, #9b958f 100%);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .tact-plunger {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.035s ease, box-shadow 0.035s ease;
+    }
+
+    .tact-plunger.pressed {
+      transform: translateY(5px) scale(0.96);
+    }
+
+    /* Particle burst */
+    .particle {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      pointer-events: none;
+      animation: particleFly 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes particleFly {
+      from {
+        transform: translate(-50%, -50%) translate(0, 0) scale(1);
+        opacity: 0.9;
+      }
+      to {
+        transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.2);
+        opacity: 0;
+      }
+    }
+
+    /* Control buttons */
+    .icon-btn {
+      background: rgba(255, 248, 240, 0.045);
+      border: 1px solid rgba(255, 248, 240, 0.08);
+      color: var(--text-main);
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+    .icon-btn:hover:not(:disabled) {
+      background: rgba(255, 248, 240, 0.09);
+      border-color: rgba(255, 248, 240, 0.18);
+    }
+    .icon-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    .icon-btn:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
     }
   </style>
 </head>
 <body>
+  <div class="desk-mat flex flex-col justify-between items-center relative">
+    <div class="mat-stitch"></div>
 
-  <button class="key-btn" id="switch">CLICK</button>
+    <!-- Top Auto-Switch Progress Bar -->
+    <div class="w-full h-1 bg-white/5 relative z-20 overflow-hidden">
+      <div id="progressBar" class="h-full w-0 transition-none rounded-r-full" style="background: linear-gradient(90deg, rgba(232,155,82,0.5), #e89b52);"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="w-full max-w-4xl px-5 pt-4 pb-2 flex items-center justify-between relative z-10">
+      <div class="flex items-center gap-2.5">
+        <div class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.75)]"></div>
+        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-stone-200">Endless Tactile Switch Lab</h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="timerText" class="font-mono-code text-xs text-stone-400 tabular-nums mr-1">24s</span>
+        <select id="intervalSelect" aria-label="自動切り替え間隔" class="bg-stone-900/70 border border-white/10 text-stone-300 text-xs rounded-lg px-2 py-1.5 outline-none cursor-pointer">
+          <option value="random" selected>ランダム (20-30s)</option>
+          <option value="20">20秒</option>
+          <option value="25">25秒</option>
+          <option value="30">30秒</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Main Center Stage -->
+    <main class="flex-1 w-full max-w-4xl px-4 flex flex-col items-center justify-center relative z-10">
+      <!-- Switch Identity -->
+      <div class="text-center mb-6 sm:mb-8">
+        <div id="switchName" class="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100">Amber Thock #001</div>
+        <div id="switchTags" class="flex flex-wrap items-center justify-center gap-2 mt-2.5"></div>
+      </div>
+
+      <!-- Navigation + Interactive Switch -->
+      <div class="w-full flex items-center justify-center gap-4 sm:gap-10">
+        <!-- Prev Button -->
+        <button id="prevBtn" class="icon-btn w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0" title="前のスイッチに戻る (←)" aria-label="前のスイッチ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+
+        <!-- Stage -->
+        <div id="switchStage" class="switch-stage flex items-center justify-center">
+          <div id="switchSocket" class="switch-socket">
+            <div id="rippleLayer" class="ripple-layer"></div>
+            <div id="switchMount" class="relative z-10 flex items-center justify-center"></div>
+          </div>
+        </div>
+
+        <!-- Next Button -->
+        <button id="nextBtn" class="icon-btn w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0" title="次のスイッチへ (→)" aria-label="次のスイッチ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <!-- Hint -->
+      <p id="interactionHint" class="mt-6 text-xs text-stone-500 font-medium tracking-wide">
+        クリック・タップ、または Space / Enter で操作
+      </p>
+    </main>
+
+    <!-- Bottom Controls & Counters -->
+    <footer class="w-full max-w-3xl px-5 pb-6 pt-2 flex flex-wrap items-center justify-between gap-3 relative z-10">
+      <!-- Counters -->
+      <div class="flex items-center gap-4 bg-stone-900/60 border border-white/10 rounded-2xl px-4 py-2.5">
+        <div class="flex flex-col">
+          <span class="text-[10px] uppercase tracking-wider text-stone-500">このスイッチ</span>
+          <span id="currentCount" class="font-mono-code text-base font-bold text-stone-100 tabular-nums leading-tight">0</span>
+        </div>
+        <div class="w-px h-7 bg-white/10"></div>
+        <div class="flex flex-col">
+          <span class="text-[10px] uppercase tracking-wider text-stone-500">総クリック</span>
+          <span id="totalCount" class="font-mono-code text-base font-bold text-amber-400 tabular-nums leading-tight">0</span>
+        </div>
+        <div class="w-px h-7 bg-white/10"></div>
+        <div class="flex flex-col">
+          <span class="text-[10px] uppercase tracking-wider text-stone-500">履歴</span>
+          <span id="historyIndex" class="font-mono-code text-base font-semibold text-stone-300 tabular-nums leading-tight">1 / 1</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button id="pauseBtn" class="icon-btn px-3.5 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2" title="自動切り替えを一時停止 / 再開">
+          <span id="pauseIcon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          </span>
+          <span id="pauseLabel">一時停止</span>
+        </button>
+
+        <button id="muteBtn" class="icon-btn px-3.5 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2" title="サウンドのオン / オフ">
+          <span id="muteIcon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </span>
+          <span id="muteLabel">音あり</span>
+        </button>
+      </div>
+    </footer>
+  </div>
 
   <script>
-    // 音をその場で合成する（外部ファイル不要）
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    /**
+     * Endless Tactile Switch Lab
+     * Real-time procedural Web Audio synthesis + infinite tactile switch generator.
+     */
+    (() => {
+      // ---------- Utility helpers ----------
+      const rand = (min, max) => Math.random() * (max - min) + min;
+      const randInt = (min, max) => Math.floor(rand(min, max + 1));
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-    function playClick(freq, duration) {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    }
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
 
-    const btn = document.getElementById('switch');
-    // 押したときの音
-    btn.addEventListener('pointerdown', () => {
-      playClick(600, 0.05);
-    });
-    // 離したときの音（少し低くするとリアル）
-    btn.addEventListener('pointerup', () => {
-      playClick(400, 0.06);
-    });
+      function shadeHex(hex, percent) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        const amt = Math.round(2.55 * percent);
+        const r = Math.min(255, Math.max(0, (num >> 16) + amt));
+        const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00ff) + amt));
+        const b = Math.min(255, Math.max(0, (num & 0x0000ff) + amt));
+        return '#' + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+      }
+
+      function isLightColor(hex) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return (r * 299 + g * 587 + b * 114) / 1000 > 155;
+      }
+
+      // ---------- Web Audio API Engine ----------
+      class TactileAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.noiseBuffer = null;
+          this.muted = false;
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return false;
+            this.ctx = new AudioCtx();
+            this.buildNoiseBuffer();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return true;
+        }
+
+        buildNoiseBuffer() {
+          const sampleRate = this.ctx.sampleRate;
+          const length = Math.floor(sampleRate * 0.25);
+          const buffer = this.ctx.createBuffer(1, length, sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          this.noiseBuffer = buffer;
+        }
+
+        playNoiseBurst({ filterType = 'bandpass', freq = 1800, q = 1.6, gainPeak = 0.28, decay = 0.032, delay = 0 }) {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const t = this.ctx.currentTime + delay;
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = filterType;
+          filter.frequency.setValueAtTime(Math.max(80, freq), t);
+          filter.Q.setValueAtTime(q, t);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(gainPeak, t + 0.002);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          src.start(t);
+          src.stop(t + decay + 0.01);
+        }
+
+        playBodyTone({ type = 'triangle', startFreq = 320, endFreq = 95, gainPeak = 0.22, decay = 0.055, delay = 0 }) {
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime + delay;
+
+          const osc = this.ctx.createOscillator();
+          osc.type = type;
+          osc.frequency.setValueAtTime(Math.max(40, startFreq), t);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(35, endFreq), t + decay);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(gainPeak, t + 0.0025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(t);
+          osc.stop(t + decay + 0.01);
+        }
+
+        playPress(sound) {
+          if (this.muted || !this.ensureContext()) return;
+          const j = rand(0.95, 1.05);
+
+          // Primary bottom-out body resonance
+          this.playBodyTone({
+            type: sound.bodyWave,
+            startFreq: sound.downBodyFreq * j,
+            endFreq: sound.downEndFreq * j,
+            gainPeak: sound.downBodyGain,
+            decay: sound.downDecay
+          });
+
+          // Tactile / clicky transient noise burst
+          this.playNoiseBurst({
+            filterType: sound.noiseFilterType,
+            freq: sound.downNoiseFreq * j,
+            q: sound.noiseQ,
+            gainPeak: sound.downNoiseGain,
+            decay: sound.downNoiseDecay
+          });
+
+          // Optional click-jacket snap
+          if (sound.hasClickSnap) {
+            this.playNoiseBurst({
+              filterType: 'highpass',
+              freq: sound.snapFreq * j,
+              q: 2.4,
+              gainPeak: sound.snapGain,
+              decay: 0.012,
+              delay: 0.004
+            });
+          }
+
+          // Optional subtle spring ping
+          if (sound.springPing) {
+            this.playBodyTone({
+              type: 'sine',
+              startFreq: sound.springFreq * j,
+              endFreq: sound.springFreq * 0.97 * j,
+              gainPeak: 0.045,
+              decay: 0.14,
+              delay: 0.008
+            });
+          }
+        }
+
+        playRelease(sound) {
+          if (this.muted || !this.ensureContext()) return;
+          const j = rand(0.95, 1.05);
+
+          this.playBodyTone({
+            type: 'triangle',
+            startFreq: sound.upBodyFreq * j,
+            endFreq: sound.upEndFreq * j,
+            gainPeak: sound.upBodyGain,
+            decay: sound.upDecay
+          });
+
+          this.playNoiseBurst({
+            filterType: 'bandpass',
+            freq: sound.upNoiseFreq * j,
+            q: Math.max(0.9, sound.noiseQ * 0.85),
+            gainPeak: sound.upNoiseGain,
+            decay: sound.upNoiseDecay
+          });
+
+          if (sound.springPing) {
+            this.playBodyTone({
+              type: 'sine',
+              startFreq: sound.springFreq * 1.12 * j,
+              endFreq: sound.springFreq * 1.08 * j,
+              gainPeak: 0.032,
+              decay: 0.11,
+              delay: 0.005
+            });
+          }
+        }
+
+        playDetent(sound, direction = 1) {
+          if (this.muted || !this.ensureContext()) return;
+          const pitchShift = direction > 0 ? 1.06 : 0.94;
+          this.playNoiseBurst({
+            filterType: 'bandpass',
+            freq: sound.downNoiseFreq * pitchShift * rand(0.97, 1.03),
+            q: Math.max(2.0, sound.noiseQ),
+            gainPeak: Math.min(0.32, sound.downNoiseGain * 0.95),
+            decay: 0.016
+          });
+          this.playBodyTone({
+            type: 'triangle',
+            startFreq: sound.downBodyFreq * 1.45 * pitchShift,
+            endFreq: sound.downEndFreq * 1.2,
+            gainPeak: sound.downBodyGain * 0.72,
+            decay: 0.025
+          });
+        }
+      }
+
+      const audio = new TactileAudioEngine();
+
+      // ---------- Switch Generation Catalog ----------
+      const COLOR_PREFIXES = [
+        'Amber', 'Obsidian', 'Matcha', 'Cobalt', 'Terracotta', 'Frosted',
+        'Cream', 'Slate', 'Coral', 'Olive', 'Nordic', 'Velvet', 'Copper',
+        'Saffron', 'Indigo', 'Pebble', 'Sakura', 'Graphite', 'Moss', 'Ivory'
+      ];
+
+      const SOUND_PROFILES = [
+        { key: 'thock', label: 'Deep Thock', tag: 'Thock', suffix: 'Thock' },
+        { key: 'clack', label: 'Crisp Clack', tag: 'Clack', suffix: 'Clack' },
+        { key: 'clicky', label: 'Sharp Clicky', tag: 'Clicky', suffix: 'Click' },
+        { key: 'pop', label: 'Marble Pop', tag: 'Pop', suffix: 'Pop' },
+        { key: 'heavy', label: 'Heavy Bottom', tag: 'Heavy', suffix: 'Heavy' },
+        { key: 'springy', label: 'Springy Snap', tag: 'Springy', suffix: 'Spring' }
+      ];
+
+      const SWITCH_TYPES = [
+        { id: 'mechanical', name: 'Mechanical Key', hint: 'クリック・タップ、または Space / Enter で押下' },
+        { id: 'toggle', name: 'Metal Toggle', hint: 'クリック・タップ、または Space / Enter で切替' },
+        { id: 'rocker', name: 'Power Rocker', hint: 'クリック・タップ、または Space / Enter でON/OFF' },
+        { id: 'latch', name: 'Push Latch', hint: 'クリック・タップでロック / 解除' },
+        { id: 'dial', name: 'Rotary Encoder', hint: 'ドラッグ・ホイール・クリックで回転' },
+        { id: 'slider', name: 'Magnetic Slider', hint: 'クリック・タップ・ドラッグでスライド' },
+        { id: 'arcade', name: 'Arcade Button', hint: '連打や Space / Enter で発光＆押下' },
+        { id: 'tactile', name: 'Micro Tactile', hint: '高速連打が気持ちいい超クリッキースイッチ' }
+      ];
+
+      const PALETTES = [
+        { base: '#d97742', accent: '#ffba75' },
+        { base: '#3f7ea6', accent: '#7fd1ff' },
+        { base: '#4d8b6f', accent: '#9ae6b4' },
+        { base: '#c94f5d', accent: '#ff9aa2' },
+        { base: '#8c6bb1', accent: '#d6bcfa' },
+        { base: '#d4a23d', accent: '#ffe082' },
+        { base: '#4b5563', accent: '#cbd5e1' },
+        { base: '#e2dcd3', accent: '#fbbf24' },
+        { base: '#2c3034', accent: '#f59e0b' },
+        { base: '#2f855a', accent: '#68d391' },
+        { base: '#9c4221', accent: '#fbd38d' },
+        { base: '#3b4f73', accent: '#90cdf4' }
+      ];
+
+      const KEY_LEGENDS = ['ESC', 'TAB', 'FN', 'CMD', 'ALT', 'ENTER', 'PLAY', '01', '★', '◆', '▲', '●', 'K', 'Z', 'M', 'LAB'];
+
+      let nextIdNumber = 1;
+
+      function generateSound(profileKey) {
+        const base = {
+          bodyWave: 'triangle',
+          noiseFilterType: 'bandpass',
+          downBodyFreq: 260,
+          downEndFreq: 85,
+          downBodyGain: 0.24,
+          downDecay: 0.055,
+          downNoiseFreq: 1600,
+          downNoiseGain: 0.24,
+          downNoiseDecay: 0.032,
+          noiseQ: 1.5,
+          upBodyFreq: 310,
+          upEndFreq: 110,
+          upBodyGain: 0.16,
+          upDecay: 0.042,
+          upNoiseFreq: 1900,
+          upNoiseGain: 0.15,
+          upNoiseDecay: 0.025,
+          hasClickSnap: false,
+          snapFreq: 4200,
+          snapGain: 0.18,
+          springPing: false,
+          springFreq: 1100
+        };
+
+        if (profileKey === 'thock') {
+          base.downBodyFreq = rand(150, 230);
+          base.downEndFreq = rand(58, 88);
+          base.downBodyGain = rand(0.28, 0.36);
+          base.downDecay = rand(0.065, 0.095);
+          base.downNoiseFreq = rand(650, 1150);
+          base.downNoiseGain = rand(0.18, 0.26);
+          base.downNoiseDecay = rand(0.028, 0.045);
+          base.noiseQ = rand(1.1, 1.8);
+          base.upBodyFreq = base.downBodyFreq * rand(1.15, 1.32);
+          base.upNoiseFreq = rand(950, 1500);
+        } else if (profileKey === 'clack') {
+          base.downBodyFreq = rand(290, 420);
+          base.downEndFreq = rand(110, 160);
+          base.downNoiseFreq = rand(1800, 3100);
+          base.downNoiseGain = rand(0.26, 0.36);
+          base.downNoiseDecay = rand(0.018, 0.03);
+          base.noiseQ = rand(1.8, 3.0);
+          base.upBodyFreq = base.downBodyFreq * 1.18;
+          base.upNoiseFreq = rand(2200, 3600);
+        } else if (profileKey === 'clicky') {
+          base.downBodyFreq = rand(360, 520);
+          base.downEndFreq = rand(140, 210);
+          base.downNoiseFreq = rand(3200, 5200);
+          base.downNoiseGain = rand(0.28, 0.38);
+          base.downNoiseDecay = rand(0.012, 0.022);
+          base.noiseQ = rand(2.5, 4.2);
+          base.hasClickSnap = true;
+          base.snapFreq = rand(4200, 6800);
+          base.snapGain = rand(0.16, 0.24);
+          base.upNoiseFreq = rand(3000, 4800);
+        } else if (profileKey === 'pop') {
+          base.bodyWave = 'sine';
+          base.downBodyFreq = rand(380, 540);
+          base.downEndFreq = rand(165, 240);
+          base.downBodyGain = rand(0.26, 0.34);
+          base.downDecay = rand(0.045, 0.068);
+          base.downNoiseFreq = rand(1200, 1900);
+          base.downNoiseGain = rand(0.14, 0.22);
+          base.noiseQ = rand(2.0, 3.2);
+        } else if (profileKey === 'heavy') {
+          base.downBodyFreq = rand(115, 165);
+          base.downEndFreq = rand(48, 70);
+          base.downBodyGain = rand(0.32, 0.42);
+          base.downDecay = rand(0.085, 0.125);
+          base.downNoiseFreq = rand(450, 900);
+          base.downNoiseGain = rand(0.22, 0.3);
+          base.downNoiseDecay = rand(0.036, 0.055);
+          base.noiseQ = rand(0.9, 1.5);
+        } else if (profileKey === 'springy') {
+          base.downBodyFreq = rand(240, 360);
+          base.downEndFreq = rand(95, 145);
+          base.downNoiseFreq = rand(1600, 2600);
+          base.hasClickSnap = Math.random() > 0.4;
+          base.springPing = true;
+          base.springFreq = rand(900, 1650);
+        }
+
+        return base;
+      }
+
+      function generateSwitchConfig() {
+        const typeObj = pick(SWITCH_TYPES);
+        const profile = pick(SOUND_PROFILES);
+        const palette = pick(PALETTES);
+        const prefix = pick(COLOR_PREFIXES);
+        const num = String(nextIdNumber++).padStart(3, '0');
+        const feelTag = pick(['Linear', 'Tactile', 'Heavy Spring', 'Lubed', 'Crisp']);
+
+        const shape = pick(['square', 'wide', 'rounded']);
+        const legend = pick(KEY_LEGENDS);
+
+        return {
+          id: num,
+          name: `${prefix} ${profile.suffix} #${num}`,
+          type: typeObj.id,
+          typeName: typeObj.name,
+          hint: typeObj.hint,
+          profile,
+          feelTag,
+          color: palette.base,
+          accent: palette.accent,
+          shape,
+          legend,
+          hasLed: Math.random() > 0.25,
+          travel: randInt(9, 14),
+          sound: generateSound(profile.key),
+          clicks: 0,
+          state: {
+            on: Math.random() > 0.5,
+            latched: false,
+            angle: 0,
+            slideRight: Math.random() > 0.5
+          }
+        };
+      }
+
+      // ---------- App State ----------
+      const history = [];
+      let currentIndex = -1;
+      let totalClicks = 0;
+
+      // Auto-switch timer state
+      let isPaused = false;
+      let durationSec = 24;
+      let elapsedSec = 0;
+      let lastFrameTime = performance.now();
+
+      // DOM elements
+      const progressBar = document.getElementById('progressBar');
+      const timerText = document.getElementById('timerText');
+      const intervalSelect = document.getElementById('intervalSelect');
+      const switchNameEl = document.getElementById('switchName');
+      const switchTagsEl = document.getElementById('switchTags');
+      const switchStage = document.getElementById('switchStage');
+      const switchSocket = document.getElementById('switchSocket');
+      const switchMount = document.getElementById('switchMount');
+      const rippleLayer = document.getElementById('rippleLayer');
+      const interactionHint = document.getElementById('interactionHint');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const currentCountEl = document.getElementById('currentCount');
+      const totalCountEl = document.getElementById('totalCount');
+      const historyIndexEl = document.getElementById('historyIndex');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const pauseLabel = document.getElementById('pauseLabel');
+      const muteBtn = document.getElementById('muteBtn');
+      const muteIcon = document.getElementById('muteIcon');
+      const muteLabel = document.getElementById('muteLabel');
+
+      let activeTriggerHandlers = { down: () => {}, up: () => {} };
+
+      function pickNextDuration() {
+        const val = intervalSelect.value;
+        if (val === 'random') return randInt(20, 30);
+        return parseInt(val, 10) || 25;
+      }
+
+      function triggerHaptic(ms = 12) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(ms); } catch (_) {}
+        }
+      }
+
+      function spawnRippleAndParticles(accentColor) {
+        const ring = document.createElement('div');
+        ring.className = 'ripple-ring';
+        ring.style.border = `2px solid ${hexToRgba(accentColor, 0.7)}`;
+        rippleLayer.appendChild(ring);
+        setTimeout(() => ring.remove(), 500);
+
+        const count = 5;
+        for (let i = 0; i < count; i++) {
+          const p = document.createElement('div');
+          p.className = 'particle';
+          const angle = Math.random() * Math.PI * 2;
+          const dist = rand(48, 86);
+          p.style.left = '50%';
+          p.style.top = '50%';
+          p.style.background = accentColor;
+          p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+          p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+          rippleLayer.appendChild(p);
+          setTimeout(() => p.remove(), 480);
+        }
+      }
+
+      function registerClick(cfg, hapticMs = 12) {
+        cfg.clicks++;
+        totalClicks++;
+        currentCountEl.textContent = String(cfg.clicks);
+        totalCountEl.textContent = String(totalClicks);
+        spawnRippleAndParticles(cfg.accent);
+        triggerHaptic(hapticMs);
+      }
+
+      function updateMetaUI(cfg) {
+        switchNameEl.textContent = cfg.name;
+        interactionHint.textContent = cfg.hint;
+
+        switchTagsEl.innerHTML = '';
+        const tags = [cfg.typeName, cfg.feelTag, cfg.profile.label];
+        tags.forEach((t, idx) => {
+          const span = document.createElement('span');
+          span.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium border';
+          if (idx === 2) {
+            span.style.borderColor = hexToRgba(cfg.accent, 0.4);
+            span.style.background = hexToRgba(cfg.accent, 0.12);
+            span.style.color = cfg.accent;
+          } else {
+            span.style.borderColor = 'rgba(255,248,240,0.08)';
+            span.style.background = 'rgba(255,248,240,0.04)';
+            span.style.color = '#bfb6ad';
+          }
+          span.textContent = t;
+          switchTagsEl.appendChild(span);
+        });
+
+        currentCountEl.textContent = String(cfg.clicks);
+        totalCountEl.textContent = String(totalClicks);
+        historyIndexEl.textContent = `${currentIndex + 1} / ${history.length}`;
+        prevBtn.disabled = currentIndex <= 0;
+
+        progressBar.style.background = `linear-gradient(90deg, ${hexToRgba(cfg.accent, 0.45)}, ${cfg.accent})`;
+        switchSocket.style.boxShadow = `0 28px 60px rgba(0,0,0,0.58), 0 0 42px ${hexToRgba(cfg.accent, 0.08)}, inset 0 1px 0 rgba(255,255,255,0.08)`;
+      }
+
+      // ---------- Switch Renderers ----------
+      function renderMechanical(cfg) {
+        const bezel = document.createElement('div');
+        bezel.className = 'mech-bezel';
+
+        const btn = document.createElement('button');
+        btn.className = 'mech-keycap';
+        const darkSide = shadeHex(cfg.color, -32);
+        const topLight = shadeHex(cfg.color, 10);
+        const textCol = isLightColor(cfg.color) ? '#221f1c' : '#f7f3ee';
+
+        let w = 132, h = 132, rad = 20;
+        if (cfg.shape === 'wide') { w = 196; h = 110; rad = 18; }
+        if (cfg.shape === 'rounded') { w = 134; h = 134; rad = 38; }
+
+        btn.style.width = `${w}px`;
+        btn.style.height = `${h}px`;
+        btn.style.borderRadius = `${rad}px`;
+        btn.style.color = textCol;
+        btn.style.background = `linear-gradient(180deg, ${topLight} 0%, ${cfg.color} 100%)`;
+        btn.style.setProperty('--travel', `${cfg.travel}px`);
+
+        const restShadow = `0 ${cfg.travel + 2}px 0 ${darkSide}, 0 ${cfg.travel + 12}px 24px rgba(0,0,0,0.58), inset 0 1px 1px rgba(255,255,255,0.28)`;
+        const pressShadow = `0 2px 0 ${darkSide}, 0 4px 10px rgba(0,0,0,0.5), inset 0 2px 4px rgba(0,0,0,0.2)`;
+        btn.style.boxShadow = restShadow;
+
+        const led = document.createElement('div');
+        led.className = 'mech-led';
+        led.style.background = cfg.hasLed ? hexToRgba(cfg.accent, 0.35) : 'transparent';
+
+        const label = document.createElement('span');
+        label.className = 'font-mono-code font-bold tracking-widest text-lg';
+        label.textContent = cfg.legend;
+
+        if (cfg.hasLed) btn.appendChild(led);
+        btn.appendChild(label);
+        bezel.appendChild(btn);
+
+        let isDown = false;
+        const down = () => {
+          if (isDown) return;
+          isDown = true;
+          btn.classList.add('pressed');
+          btn.style.boxShadow = pressShadow;
+          if (cfg.hasLed) {
+            led.style.background = cfg.accent;
+            led.style.boxShadow = `0 0 12px ${cfg.accent}`;
+          }
+          audio.playPress(cfg.sound);
+          registerClick(cfg, 12);
+        };
+        const up = () => {
+          if (!isDown) return;
+          isDown = false;
+          btn.classList.remove('pressed');
+          btn.style.boxShadow = restShadow;
+          if (cfg.hasLed) {
+            led.style.background = hexToRgba(cfg.accent, 0.35);
+            led.style.boxShadow = 'none';
+          }
+          audio.playRelease(cfg.sound);
+        };
+
+        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); down(); });
+        window.addEventListener('pointerup', up, { once: false });
+        btn.addEventListener('pointerleave', up);
+        activeTriggerHandlers = { down, up };
+        return bezel;
+      }
+
+      function renderToggle(cfg) {
+        const housing = document.createElement('div');
+        housing.className = 'toggle-housing';
+        housing.innerHTML = `
+          <div class="toggle-nut">
+            <div class="toggle-slot">
+              <div class="toggle-bat ${cfg.state.on ? 'up' : 'down'}"></div>
+            </div>
+          </div>
+        `;
+        const bat = housing.querySelector('.toggle-bat');
+        const indicator = document.createElement('div');
+        indicator.style.position = 'absolute';
+        indicator.style.top = '16px';
+        indicator.style.width = '10px';
+        indicator.style.height = '10px';
+        indicator.style.borderRadius = '999px';
+        const syncLed = () => {
+          indicator.style.background = cfg.state.on ? cfg.accent : '#2a2725';
+          indicator.style.boxShadow = cfg.state.on ? `0 0 14px ${cfg.accent}` : 'inset 0 1px 3px rgba(0,0,0,0.8)';
+        };
+        syncLed();
+        housing.appendChild(indicator);
+
+        const flip = () => {
+          cfg.state.on = !cfg.state.on;
+          bat.classList.toggle('up', cfg.state.on);
+          bat.classList.toggle('down', !cfg.state.on);
+          syncLed();
+          if (cfg.state.on) audio.playPress(cfg.sound);
+          else audio.playRelease(cfg.sound);
+          registerClick(cfg, 16);
+        };
+
+        housing.addEventListener('pointerdown', (e) => { e.preventDefault(); flip(); });
+        activeTriggerHandlers = { down: flip, up: () => {} };
+        return housing;
+      }
+
+      function renderRocker(cfg) {
+        const frame = document.createElement('div');
+        frame.className = 'rocker-frame';
+        const body = document.createElement('div');
+        body.className = `rocker-body ${cfg.state.on ? 'on' : 'off'}`;
+        body.style.background = `linear-gradient(180deg, ${shadeHex(cfg.color, 12)} 0%, ${shadeHex(cfg.color, -18)} 100%)`;
+        const textCol = isLightColor(cfg.color) ? '#1f1c1a' : '#f4eee6';
+        body.style.color = textCol;
+        body.innerHTML = `<span class="font-mono-code text-lg font-bold">I</span><span class="font-mono-code text-lg font-bold">O</span>`;
+
+        const syncShadow = () => {
+          body.style.boxShadow = cfg.state.on
+            ? `0 10px 18px rgba(0,0,0,0.6), inset 0 6px 14px rgba(0,0,0,0.28)`
+            : `0 -6px 16px rgba(0,0,0,0.5), inset 0 -6px 14px rgba(0,0,0,0.32)`;
+        };
+        syncShadow();
+        frame.appendChild(body);
+
+        const toggle = () => {
+          cfg.state.on = !cfg.state.on;
+          body.classList.toggle('on', cfg.state.on);
+          body.classList.toggle('off', !cfg.state.on);
+          syncShadow();
+          if (cfg.state.on) audio.playPress(cfg.sound);
+          else audio.playRelease(cfg.sound);
+          registerClick(cfg, 15);
+        };
+
+        frame.addEventListener('pointerdown', (e) => { e.preventDefault(); toggle(); });
+        activeTriggerHandlers = { down: toggle, up: () => {} };
+        return frame;
+      }
+
+      function renderLatch(cfg) {
+        const well = document.createElement('div');
+        well.className = 'latch-well';
+        const cap = document.createElement('div');
+        cap.className = 'latch-cap';
+        const darkSide = shadeHex(cfg.color, -30);
+        const lightTop = shadeHex(cfg.color, 14);
+
+        const dot = document.createElement('div');
+        dot.style.width = '18px';
+        dot.style.height = '18px';
+        dot.style.borderRadius = '999px';
+        cap.appendChild(dot);
+
+        const sync = () => {
+          if (cfg.state.latched) {
+            cap.style.transform = 'translateY(6px) scale(0.92)';
+            cap.style.background = `radial-gradient(circle at 50% 35%, ${cfg.color}, ${darkSide})`;
+            cap.style.boxShadow = `0 2px 0 ${darkSide}, inset 0 4px 10px rgba(0,0,0,0.45)`;
+            dot.style.background = cfg.accent;
+            dot.style.boxShadow = `0 0 14px ${cfg.accent}`;
+          } else {
+            cap.style.transform = 'translateY(-4px) scale(1)';
+            cap.style.background = `radial-gradient(circle at 38% 30%, ${lightTop}, ${cfg.color})`;
+            cap.style.boxShadow = `0 10px 0 ${darkSide}, 0 14px 24px rgba(0,0,0,0.6)`;
+            dot.style.background = 'rgba(0,0,0,0.32)';
+            dot.style.boxShadow = 'inset 0 1px 3px rgba(0,0,0,0.6)';
+          }
+        };
+        sync();
+        well.appendChild(cap);
+
+        const press = () => {
+          cfg.state.latched = !cfg.state.latched;
+          sync();
+          if (cfg.state.latched) audio.playPress(cfg.sound);
+          else audio.playRelease(cfg.sound);
+          registerClick(cfg, 18);
+        };
+
+        well.addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
+        activeTriggerHandlers = { down: press, up: () => {} };
+        return well;
+      }
+
+      function renderDial(cfg) {
+        const wrap = document.createElement('div');
+        wrap.className = 'dial-wrap';
+
+        const ticks = document.createElement('div');
+        ticks.className = 'dial-ticks';
+        for (let i = 0; i < 12; i++) {
+          const tick = document.createElement('div');
+          tick.style.position = 'absolute';
+          tick.style.left = '50%';
+          tick.style.top = '0';
+          tick.style.width = '3px';
+          tick.style.height = '10px';
+          tick.style.borderRadius = '2px';
+          tick.style.background = 'rgba(255,248,240,0.22)';
+          tick.style.transformOrigin = '50% 79px';
+          tick.style.transform = `translateX(-50%) rotate(${i * 30}deg)`;
+          ticks.appendChild(tick);
+        }
+
+        const knob = document.createElement('div');
+        knob.className = 'dial-knob';
+        knob.style.background = `conic-gradient(from 0deg, ${shadeHex(cfg.color, -18)}, ${shadeHex(cfg.color, 18)}, ${shadeHex(cfg.color, -18)}, ${shadeHex(cfg.color, 14)}, ${shadeHex(cfg.color, -18)})`;
+        knob.style.boxShadow = `0 14px 28px rgba(0,0,0,0.65), inset 0 2px 3px rgba(255,255,255,0.28), inset 0 -4px 8px rgba(0,0,0,0.45)`;
+
+        const marker = document.createElement('div');
+        marker.style.position = 'absolute';
+        marker.style.top = '14px';
+        marker.style.width = '8px';
+        marker.style.height = '22px';
+        marker.style.borderRadius = '999px';
+        marker.style.background = cfg.accent;
+        marker.style.boxShadow = `0 0 10px ${hexToRgba(cfg.accent, 0.7)}`;
+        knob.appendChild(marker);
+
+        wrap.appendChild(ticks);
+        wrap.appendChild(knob);
+
+        const applyAngle = () => {
+          knob.style.transform = `rotate(${cfg.state.angle}deg)`;
+        };
+        applyAngle();
+
+        const step = (dir = 1) => {
+          cfg.state.angle += dir * 30;
+          applyAngle();
+          audio.playDetent(cfg.sound, dir);
+          registerClick(cfg, 8);
+        };
+
+        let dragging = false;
+        let lastX = 0;
+
+        wrap.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          dragging = true;
+          lastX = e.clientX;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - lastX;
+          if (Math.abs(dx) >= 18) {
+            step(dx > 0 ? 1 : -1);
+            lastX = e.clientX;
+          }
+        });
+
+        window.addEventListener('pointerup', () => {
+          dragging = false;
+        });
+
+        wrap.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          step(e.deltaY < 0 ? 1 : -1);
+        }, { passive: false });
+
+        wrap.addEventListener('click', (e) => {
+          if (Math.abs(e.movementX || 0) < 2) step(1);
+        });
+
+        activeTriggerHandlers = { down: () => step(1), up: () => {} };
+        return wrap;
+      }
+
+      function renderSlider(cfg) {
+        const track = document.createElement('div');
+        track.className = 'slider-track';
+
+        const thumb = document.createElement('div');
+        thumb.className = 'slider-thumb';
+        const darkSide = shadeHex(cfg.color, -28);
+        thumb.style.background = `linear-gradient(180deg, ${shadeHex(cfg.color, 16)}, ${cfg.color})`;
+        thumb.style.boxShadow = `0 6px 0 ${darkSide}, 0 8px 16px rgba(0,0,0,0.55), inset 0 1px 1px rgba(255,255,255,0.35)`;
+
+        const grip = document.createElement('div');
+        grip.style.display = 'flex';
+        grip.style.gap = '5px';
+        for (let i = 0; i < 3; i++) {
+          const line = document.createElement('div');
+          line.style.width = '3px';
+          line.style.height = '20px';
+          line.style.borderRadius = '2px';
+          line.style.background = 'rgba(0,0,0,0.28)';
+          grip.appendChild(line);
+        }
+        thumb.appendChild(grip);
+        track.appendChild(thumb);
+
+        const sync = () => {
+          thumb.style.transform = cfg.state.slideRight ? 'translateX(92px)' : 'translateX(0px)';
+        };
+        sync();
+
+        const toggle = () => {
+          cfg.state.slideRight = !cfg.state.slideRight;
+          sync();
+          if (cfg.state.slideRight) audio.playPress(cfg.sound);
+          else audio.playRelease(cfg.sound);
+          registerClick(cfg, 14);
+        };
+
+        track.addEventListener('pointerdown', (e) => { e.preventDefault(); toggle(); });
+        activeTriggerHandlers = { down: toggle, up: () => {} };
+        return track;
+      }
+
+      function renderArcade(cfg) {
+        const rim = document.createElement('div');
+        rim.className = 'arcade-rim';
+        const cap = document.createElement('button');
+        cap.className = 'arcade-cap';
+        const darkSide = shadeHex(cfg.color, -32);
+        const lightTop = shadeHex(cfg.color, 18);
+
+        const restShadow = `0 11px 0 ${darkSide}, 0 16px 28px rgba(0,0,0,0.6), inset 0 3px 6px rgba(255,255,255,0.35)`;
+        const pressShadow = `0 2px 0 ${darkSide}, 0 0 28px ${hexToRgba(cfg.accent, 0.55)}, inset 0 2px 6px rgba(0,0,0,0.25)`;
+        cap.style.background = `radial-gradient(circle at 38% 30%, ${lightTop} 0%, ${cfg.color} 72%, ${darkSide} 100%)`;
+        cap.style.boxShadow = restShadow;
+
+        rim.appendChild(cap);
+
+        let isDown = false;
+        const down = () => {
+          if (isDown) return;
+          isDown = true;
+          cap.classList.add('pressed');
+          cap.style.boxShadow = pressShadow;
+          audio.playPress(cfg.sound);
+          registerClick(cfg, 14);
+        };
+        const up = () => {
+          if (!isDown) return;
+          isDown = false;
+          cap.classList.remove('pressed');
+          cap.style.boxShadow = restShadow;
+          audio.playRelease(cfg.sound);
+        };
+
+        cap.addEventListener('pointerdown', (e) => { e.preventDefault(); down(); });
+        window.addEventListener('pointerup', up);
+        cap.addEventListener('pointerleave', up);
+        activeTriggerHandlers = { down, up };
+        return rim;
+      }
+
+      function renderTactile(cfg) {
+        const pcb = document.createElement('div');
+        pcb.className = 'tact-pcb';
+        const body = document.createElement('div');
+        body.className = 'tact-body';
+        const plunger = document.createElement('button');
+        plunger.className = 'tact-plunger';
+        const darkSide = shadeHex(cfg.color, -34);
+
+        const restShadow = `0 6px 0 ${darkSide}, 0 8px 12px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.4)`;
+        const pressShadow = `0 1px 0 ${darkSide}, 0 2px 4px rgba(0,0,0,0.4)`;
+        plunger.style.background = `radial-gradient(circle at 35% 30%, ${shadeHex(cfg.color, 18)}, ${cfg.color})`;
+        plunger.style.boxShadow = restShadow;
+
+        body.appendChild(plunger);
+        pcb.appendChild(body);
+
+        let isDown = false;
+        const down = () => {
+          if (isDown) return;
+          isDown = true;
+          plunger.classList.add('pressed');
+          plunger.style.boxShadow = pressShadow;
+          audio.playPress(cfg.sound);
+          registerClick(cfg, 8);
+        };
+        const up = () => {
+          if (!isDown) return;
+          isDown = false;
+          plunger.classList.remove('pressed');
+          plunger.style.boxShadow = restShadow;
+          audio.playRelease(cfg.sound);
+        };
+
+        plunger.addEventListener('pointerdown', (e) => { e.preventDefault(); down(); });
+        window.addEventListener('pointerup', up);
+        plunger.addEventListener('pointerleave', up);
+        activeTriggerHandlers = { down, up };
+        return pcb;
+      }
+
+      function renderSwitch(cfg) {
+        switchMount.innerHTML = '';
+        let el;
+        switch (cfg.type) {
+          case 'mechanical': el = renderMechanical(cfg); break;
+          case 'toggle': el = renderToggle(cfg); break;
+          case 'rocker': el = renderRocker(cfg); break;
+          case 'latch': el = renderLatch(cfg); break;
+          case 'dial': el = renderDial(cfg); break;
+          case 'slider': el = renderSlider(cfg); break;
+          case 'arcade': el = renderArcade(cfg); break;
+          case 'tactile': el = renderTactile(cfg); break;
+          default: el = renderMechanical(cfg);
+        }
+        switchMount.appendChild(el);
+        updateMetaUI(cfg);
+      }
+
+      function transitionTo(index, direction = 'next') {
+        const exitClass = direction === 'next' ? 'exit-left' : 'exit-right';
+        const enterClass = direction === 'next' ? 'enter-right' : 'enter-left';
+
+        switchStage.classList.add(exitClass);
+        setTimeout(() => {
+          currentIndex = index;
+          renderSwitch(history[currentIndex]);
+          switchStage.classList.remove(exitClass);
+          switchStage.classList.add(enterClass);
+          void switchStage.offsetWidth;
+          switchStage.classList.remove(enterClass);
+        }, 180);
+
+        elapsedSec = 0;
+        durationSec = pickNextDuration();
+      }
+
+      function goNext() {
+        if (currentIndex < history.length - 1) {
+          transitionTo(currentIndex + 1, 'next');
+        } else {
+          history.push(generateSwitchConfig());
+          transitionTo(history.length - 1, 'next');
+        }
+      }
+
+      function goPrev() {
+        if (currentIndex <= 0) return;
+        transitionTo(currentIndex - 1, 'prev');
+      }
+
+      // ---------- Controls ----------
+      prevBtn.addEventListener('click', () => { audio.ensureContext(); goPrev(); });
+      nextBtn.addEventListener('click', () => { audio.ensureContext(); goNext(); });
+
+      intervalSelect.addEventListener('change', () => {
+        elapsedSec = 0;
+        durationSec = pickNextDuration();
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        isPaused = !isPaused;
+        pauseLabel.textContent = isPaused ? '再開' : '一時停止';
+        pauseIcon.innerHTML = isPaused
+          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`
+          : `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+      });
+
+      muteBtn.addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        muteLabel.textContent = audio.muted ? 'ミュート中' : '音あり';
+        muteIcon.innerHTML = audio.muted
+          ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`
+          : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+      });
+
+      // Keyboard support
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          audio.ensureContext();
+          activeTriggerHandlers.down();
+        } else if (e.code === 'ArrowRight') {
+          audio.ensureContext();
+          goNext();
+        } else if (e.code === 'ArrowLeft') {
+          audio.ensureContext();
+          goPrev();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          activeTriggerHandlers.up();
+        }
+      });
+
+      // Unlock audio on first pointer interaction anywhere
+      window.addEventListener('pointerdown', () => audio.ensureContext(), { once: true });
+
+      // ---------- Timer Loop ----------
+      function tick(now) {
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        if (!isPaused) {
+          elapsedSec += dt;
+          if (elapsedSec >= durationSec) {
+            goNext();
+          }
+        }
+
+        const pct = Math.min(100, (elapsedSec / durationSec) * 100);
+        progressBar.style.width = `${pct}%`;
+        const remain = Math.max(0, Math.ceil(durationSec - elapsedSec));
+        timerText.textContent = isPaused ? 'PAUSED' : `${remain}s`;
+
+        requestAnimationFrame(tick);
+      }
+
+      // ---------- Init ----------
+      history.push(generateSwitchConfig());
+      currentIndex = 0;
+      durationSec = pickNextDuration();
+      renderSwitch(history[0]);
+      requestAnimationFrame(tick);
+    })();
   </script>
-
 </body>
 </html>
